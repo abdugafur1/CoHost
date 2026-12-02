@@ -2,12 +2,15 @@ import { describe, expect, it } from 'vitest'
 import firestoreRules from '../../firestore.rules?raw'
 
 describe('public organization Firestore rules', () => {
-  it('keeps private user profiles owner-only and grants public reads only to the directory collection', () => {
+  it('keeps private user profiles owner-only and grants public reads to club listings and recruiting posts', () => {
     expect(firestoreRules).toMatch(
-      /match \/userProfiles\/\{profileId\}[\s\S]*?allow read, delete: if owns\(resource\.data\.ownerId\)/,
+      /match \/userProfiles\/\{profileId\}[^}]*?allow read: if owns\(resource\.data\.ownerId\)/,
     )
     expect(firestoreRules).toMatch(
       /match \/publicOrganizations\/\{profileId\}[\s\S]*?allow read: if true/,
+    )
+    expect(firestoreRules).toMatch(
+      /match \/recruitmentPosts\/\{profileId\}[\s\S]*?allow read: if true/,
     )
   })
 

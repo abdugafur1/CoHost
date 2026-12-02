@@ -35,6 +35,17 @@ export interface PublicOrganization {
   collaborationPreferences: string[]
 }
 
+export interface RecruitmentDetails {
+  description: string
+  joinUrl: string
+  deadline: string
+}
+
+export interface RecruitmentPost extends RecruitmentDetails {
+  profileId: string
+  clubName: string
+}
+
 export interface EventItem {
   id: string
   hostId: string

@@ -55,6 +55,10 @@ npm test -- --run
 
 > **Firebase caution:** A local development server may still connect to the production Firebase project unless explicitly configured to use emulators. Avoid creating or altering real project data during exploratory testing.
 
+### Local Recruiting Demo
+
+With the Firebase CLI and Firestore emulator prerequisites installed, run `npm run demo:recruiting`. Open `http://127.0.0.1:5174` and select **Recruiting** to see sample posts for NU Club Tennis and Kappa Theta Pi. The demo recreates these posts in local emulators each time it starts.
+
 ## Team Collaboration
 
 Submit changes through a feature branch and a GitHub pull request. Review and test changes before merging them into `main`. Coordinate Firebase deployments with the team so that one deployment does not unexpectedly replace another version of the website.

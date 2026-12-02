@@ -17,6 +17,7 @@ interface OrganizationOverviewProps {
   events: EventItem[]
   requests: EventRequest[]
   onOpenEvents: (target?: string) => void
+  onOpenRecruiting: () => void
   onOpenRequests: (selection?: RequestPageSelection) => void
 }
 
@@ -31,6 +32,7 @@ export const OrganizationDashboard = ({
   events,
   requests,
   onOpenEvents,
+  onOpenRecruiting,
   onOpenRequests,
 }: OrganizationOverviewProps) => {
   const ownedEvents = events.filter(
@@ -117,6 +119,7 @@ export const OrganizationDashboard = ({
           click.preventDefault()
           onOpenEvents('hosted-events-heading')
         }}>Manage Events</a>
+        <button type="button" className="button-secondary" onClick={onOpenRecruiting}>Manage Recruiting</button>
       </nav>
 
       <div className="org-dashboard-columns">

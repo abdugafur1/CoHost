@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "demo:recruiting": "firebase emulators:exec --only auth,firestore --project demo-cohost \"node scripts/seed-recruiting-demo.mjs && npm run dev -- --mode e2e --host 127.0.0.1 --port 5174 --strictPort\"",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
