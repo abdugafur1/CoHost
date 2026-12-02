@@ -20,6 +20,13 @@ import {
 } from './services/cohost'
 import type { EventItem, EventRequest, UserProfile } from './types'
 
+vi.mock('./services/recruitment', () => ({
+  subscribeRecruitmentPosts: vi.fn((onPosts) => {
+    onPosts([])
+    return vi.fn()
+  }),
+}))
+
 vi.mock('./services/cohost', () => ({
   continueWithoutEmail: vi.fn(),
   DuplicateEventTitleError: class DuplicateEventTitleError extends Error {
@@ -65,6 +72,10 @@ describe('CoHost app', () => {
     fireEvent.click(screen.getByRole('link', { name: /host an event/i }))
     expect(screen.getByRole('button', { name: /^profile$/i }).getAttribute('aria-current')).toBe('page')
     fireEvent.click(screen.getByRole('button', { name: /^dashboard$/i }))
+    fireEvent.click(screen.getByRole('button', { name: /find recruiting clubs/i }))
+    expect(screen.getByRole('heading', { name: /clubs recruiting now/i })).toBeVisible()
+    expect(screen.getByText(/no clubs are recruiting/i)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: /^dashboard$/i }))
     fireEvent.click(screen.getByRole('link', { name: /browse events/i }))
     expect(screen.getByRole('button', { name: /^events$/i }).getAttribute('aria-current')).toBe('page')
     fireEvent.click(screen.getByRole('button', { name: /^account$/i }))
@@ -84,7 +95,7 @@ describe('CoHost app', () => {
     expect(screen.getByRole('heading', { name: /^cohost$/i })).toBeTruthy()
     expect(
       screen.getByRole('navigation', { name: /main navigation/i }).querySelectorAll('button'),
-    ).toHaveLength(6)
+    ).toHaveLength(7)
     fireEvent.click(screen.getByRole('button', { name: /^requests$/i }))
     expect(screen.getByRole('heading', { name: /manage event requests/i })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: /discover clubs/i }))
@@ -734,6 +745,10 @@ describe('CoHost app', () => {
   })
 
   it('keeps ten dates, unknown attendance, and a blank message after a co-host save is denied', async () => {
+    const now = new Date()
+    const nextMonth = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+    const year = nextMonth.getFullYear()
+    const month = nextMonth.getMonth()
     const requesterProfile: UserProfile = {
       id: 'requester-club',
       ownerId: 'requester-owner',
@@ -754,7 +769,9 @@ describe('CoHost app', () => {
       location: 'Arts Hall',
       description: 'An evening of art.',
       audience: 'organizations',
-      dateOptions: Array.from({ length: 10 }, (_, index) => `2026-12-${String(index + 1).padStart(2, '0')}`),
+      dateOptions: Array.from({ length: 10 }, (_, index) =>
+        `${year}-${String(month + 1).padStart(2, '0')}-${String(index + 1).padStart(2, '0')}`,
+      ),
       capacity: 30,
       attendees: 0,
       createdAt: '2026-11-01T10:00:00.000Z',
@@ -792,7 +809,7 @@ describe('CoHost app', () => {
     expect(saveEventRequest).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('checkbox', { name: /provide venue/i }))
     for (let day = 1; day <= 10; day += 1) {
-      const label = new Date(2026, 11, day).toLocaleDateString(undefined, {
+      const label = new Date(year, month, day).toLocaleDateString(undefined, {
         month: 'short', day: 'numeric', year: 'numeric',
       })
       fireEvent.click(screen.getByRole('button', { name: `Select ${label}` }))

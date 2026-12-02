@@ -24,9 +24,37 @@ service cloud.firestore {
 
     match /userProfiles/{profileId} {
       allow create: if owns(request.resource.data.ownerId);
-      allow read, delete: if owns(resource.data.ownerId);
+      allow read: if owns(resource.data.ownerId);
+      allow delete: if owns(resource.data.ownerId)
+        && !existsAfter(/databases/$(database)/documents/recruitmentPosts/$(profileId));
       allow update: if owns(resource.data.ownerId)
         && request.resource.data.ownerId == resource.data.ownerId;
+    }
+
+    match /recruitmentPosts/{profileId} {
+      function clubProfile() {
+        return get(/databases/$(database)/documents/userProfiles/$(profileId)).data;
+      }
+
+      function validRecruitmentPost() {
+        let post = request.resource.data;
+        return post.keys().hasOnly(['clubName', 'description', 'joinUrl', 'deadline'])
+          && post.clubName == clubProfile().name
+          && post.clubName is string && post.clubName.size() > 0 && post.clubName.size() <= 100
+          && post.description is string && post.description.size() <= 1000
+          && post.description.matches('(?s).*\\S.*')
+          && post.joinUrl is string && post.joinUrl.size() <= 2048
+          && post.joinUrl.matches('https://[^\\s/]+[^\\s]*')
+          && post.deadline is string
+          && (post.deadline == '' || post.deadline.matches('[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])'));
+      }
+
+      allow read: if true;
+      allow create, update: if signedIn() && owns(clubProfile().ownerId)
+        && clubProfile().id == profileId
+        && clubProfile().profileType == 'organization'
+        && validRecruitmentPost();
+      allow delete: if signedIn() && owns(clubProfile().ownerId);
     }
 
     match /organizationAccounts/{ownerId} {

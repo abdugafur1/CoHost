@@ -101,6 +101,7 @@ describe('role-specific dashboards', () => {
         events={[sameAccountEvent]}
         requests={[outgoingRequest, { ...incomingRequest, status: 'accepted' }]}
         onOpenEvents={vi.fn()}
+        onOpenRecruiting={vi.fn()}
         onOpenRequests={vi.fn()}
       />,
     )

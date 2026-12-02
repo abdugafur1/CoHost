@@ -32,6 +32,7 @@ import { OrganizationDashboard, OrganizationEvents } from './components/Organiza
 import { StudentDashboard } from './components/StudentDashboard'
 import { ProfilePage } from './components/ProfilePage'
 import { ClubDiscovery } from './components/ClubDiscovery'
+import { RecruitingPage } from './components/RecruitingPage'
 import { RequestsPage, type RequestPageSelection } from './components/RequestsPage'
 import { InboxPanel } from './components/DashboardComponents'
 import type {
@@ -144,7 +145,7 @@ const App = () => {
   const [profileForm, setProfileForm] = useState(emptyProfileForm)
   const [editProfileForm, setEditProfileForm] = useState(emptyProfileForm)
   const [currentPage, setCurrentPage] = useState<
-    'dashboard' | 'events' | 'requests' | 'inbox' | 'profile' | 'discover'
+    'dashboard' | 'events' | 'requests' | 'inbox' | 'profile' | 'discover' | 'recruiting'
   >('dashboard')
   const [eventTarget, setEventTarget] = useState<{ id: string } | null>(null)
   const [requestSelection, setRequestSelection] = useState<RequestPageSelection | null>(null)
@@ -1138,7 +1139,7 @@ const App = () => {
           aria-label="Main navigation"
           className="app-navigation mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-6 pb-4"
         >
-          {(['dashboard', 'events', 'requests', 'inbox', 'discover', 'profile'] as const).map((page) => (
+          {(['dashboard', 'events', 'requests', 'inbox', 'discover', 'recruiting', 'profile'] as const).map((page) => (
             <button
               key={page}
               type="button"
@@ -1162,8 +1163,13 @@ const App = () => {
             <div>
               <p className="eyebrow">CoHost</p>
               <h2 id="welcome-title">Use CoHost now</h2>
-              <p className="welcome-copy">Find an event to join or plan one with another club.</p>
-              <a className="text-link" href="#events" onClick={() => openEvents()}>Browse events</a>
+              <p className="welcome-copy">Find an event to join, discover a club, or plan an event with another club.</p>
+              <div className="flex flex-wrap gap-x-5 gap-y-2">
+                <a className="text-link" href="#events" onClick={() => openEvents()}>Browse events</a>
+                <button type="button" className="text-link" onClick={() => setCurrentPage('recruiting')}>
+                  Find recruiting clubs
+                </button>
+              </div>
             </div>
             <dl className="community-stats" aria-label="Community event activity">
               <div><dt>Events on the board</dt><dd>{publishedEvents.length}</dd></div>
@@ -1185,7 +1191,13 @@ const App = () => {
             {errorMessage}
           </div>
         ) : null}
-        {currentPage === 'discover' ? (
+        {currentPage === 'recruiting' ? (
+          <RecruitingPage
+            organizer={activeProfile?.profileType === 'organization' && activeProfile.ownerId === authUserId
+              ? activeProfile
+              : null}
+          />
+        ) : currentPage === 'discover' ? (
           <ClubDiscovery
             organizations={publicOrganizations}
             events={events}
@@ -1294,6 +1306,7 @@ const App = () => {
             events={events}
             requests={activeProfileRequests}
             onOpenEvents={openEvents}
+            onOpenRecruiting={() => setCurrentPage('recruiting')}
             onOpenRequests={(selection) => {
               setRequestSelection(selection ?? null)
               setCurrentPage('requests')

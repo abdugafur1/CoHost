@@ -14,6 +14,7 @@ import {
 } from '@firebase/rules-unit-testing'
 import {
   collection,
+  deleteDoc,
   doc,
   getDoc,
   getDocs,
@@ -96,6 +97,46 @@ describe.skipIf(!process.env.FIRESTORE_EMULATOR_HOST)(
 
     await assertSucceeds(getDoc(doc(anonymousDb, 'publicOrganizations', profileId)))
     await assertFails(getDoc(doc(anonymousDb, 'userProfiles', profileId)))
+  })
+
+  it('lets the organization owner publish, edit and close a public recruiting post', async () => {
+    await seedOrganization({ ...organizationProfile, directoryVisible: false })
+    const ownerDb = testEnvironment.authenticatedContext(ownerId).firestore()
+    const publicDb = testEnvironment.unauthenticatedContext().firestore()
+    const post = doc(ownerDb, 'recruitmentPosts', profileId)
+    const postData = {
+      clubName: organizationProfile.name,
+      description: 'Build robots with us.\nBeginners are welcome.',
+      joinUrl: 'https://example.com/join?quarter=fall',
+      deadline: '2026-12-31',
+    }
+
+    await assertSucceeds(setDoc(post, postData))
+    await assertSucceeds(updateDoc(post, { deadline: '' }))
+    const publicPosts = await assertSucceeds(getDocs(collection(publicDb, 'recruitmentPosts')))
+    expect(publicPosts.docs.map((entry) => entry.data())).toEqual([{ ...postData, deadline: '' }])
+
+    const otherDb = testEnvironment.authenticatedContext('other-owner').firestore()
+    await assertFails(updateDoc(doc(otherDb, 'recruitmentPosts', profileId), { description: 'Changed' }))
+    await assertFails(deleteDoc(doc(otherDb, 'recruitmentPosts', profileId)))
+    await assertFails(updateDoc(post, { joinUrl: 'javascript:alert(1)' }))
+    await assertFails(updateDoc(post, { clubName: 'Other Club' }))
+    await assertFails(updateDoc(post, { ownerId }))
+    await assertFails(deleteDoc(doc(ownerDb, 'userProfiles', profileId)))
+
+    await assertSucceeds(deleteDoc(post))
+    expect((await getDocs(collection(publicDb, 'recruitmentPosts'))).empty).toBe(true)
+  })
+
+  it('rejects recruiting posts from a student profile owner', async () => {
+    await seedOrganization({ ...organizationProfile, profileType: 'student', directoryVisible: false })
+    const ownerDb = testEnvironment.authenticatedContext(ownerId).firestore()
+    await assertFails(setDoc(doc(ownerDb, 'recruitmentPosts', profileId), {
+      clubName: organizationProfile.name,
+      description: 'Join us.',
+      joinUrl: 'https://example.com/join',
+      deadline: '',
+    }))
   })
 
   it('allows the authenticated profile owner to publish a matching organization listing atomically', async () => {
